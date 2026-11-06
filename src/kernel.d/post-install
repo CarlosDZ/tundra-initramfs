@@ -1,0 +1,2 @@
+#!/bin/sh
+exec kernel-install add "$2" "/boot/vmlinuz-$2"
