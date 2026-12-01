@@ -26,6 +26,18 @@ for bin in bash mount switch_root findfs kmod modprobe sleep; do
 		unshare -r chroot "$root" "/usr/bin/$bin" --version
 done
 
+cat >"$TMP/ldso" <<EOS
+#!/bin/sh
+/usr/lib/ld-linux-x86-64.so.2 "\$@" | sed 's#=> /usr/lib/#=> /usr/lib64/#; s#^\t/usr/lib/#\t/usr/lib64/#'
+EOS
+chmod 755 "$TMP/ldso"
+TUNDRA_INITRAMFS_LDSO=$TMP/ldso "$GEN" "$kver" "$TMP/lib64.img" >/dev/null 2>&1
+mkdir -p "$TMP/lib64"
+bsdtar -xf "$TMP/lib64.img" -C "$TMP/lib64"
+check "libraries found through /usr/lib64, as in Tundra, go to usr/lib" \
+	sh -c "[ -f '$TMP/lib64/usr/lib/libc.so.6' ] && [ ! -d '$TMP/lib64/usr/lib64' ]"
+check "and bash runs with them" unshare -r chroot "$TMP/lib64" /usr/bin/bash --version
+
 check "no arguments is a usage error" sh -c "'$GEN'; [ \$? -eq 2 ]"
 check "a kernel version with a slash is a usage error" sh -c "'$GEN' ../x '$TMP/bad.img'; [ \$? -eq 2 ]"
 check "an unknown kernel fails" sh -c "'$GEN' 0.0.0-none '$TMP/none.img'; [ \$? -eq 1 ]"

@@ -3,7 +3,7 @@ set -euo pipefail
 
 MODULES=(virtio_pci virtio_blk btrfs)
 BINS=(bash mount switch_root findfs kmod sleep)
-LDSO=/usr/lib/ld-linux-x86-64.so.2
+LDSO=${TUNDRA_INITRAMFS_LDSO:-/usr/lib/ld-linux-x86-64.so.2}
 INIT=${TUNDRA_INITRAMFS_INIT:-/usr/lib/tundra-initramfs/init}
 
 usage() {
@@ -72,9 +72,8 @@ copy_libs() {
 		/*) lib=${line%% (*} ;;
 		*) continue ;;
 		esac
-		if [ ! -e "$stage$lib" ]; then
-			mkdir -p "$stage${lib%/*}"
-			cp -L "$lib" "$stage$lib"
+		if [ ! -e "$stage/usr/lib/${lib##*/}" ]; then
+			cp -L "$lib" "$stage/usr/lib/${lib##*/}"
 		fi
 	done <<<"$out"
 }
