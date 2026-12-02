@@ -58,6 +58,7 @@ ln -s usr/bin "$stage/bin"
 ln -s usr/bin "$stage/sbin"
 ln -s usr/lib "$stage/lib"
 ln -s usr/lib "$stage/lib64"
+ln -s lib "$stage/usr/lib64"
 
 copy_libs() {
 	local bin=$1 line lib out

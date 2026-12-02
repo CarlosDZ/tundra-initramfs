@@ -9,7 +9,7 @@ check "zstd compressed" sh -c "od -An -tx1 -N4 '$img' | tr -d ' \n' | grep -qx 2
 check "readable only by its owner" test "$(stat -c %a "$img")" = 600
 check "every entry owned by root" sh -c "! bsdtar -tvf '$img' --numeric-owner | awk '\$3 != 0 || \$4 != 0' | grep -q ."
 check "init is executable" sh -c "bsdtar -tvf '$img' ./init | grep -q '^-rwxr-xr-x'"
-for link in bin:usr/bin sbin:usr/bin lib:usr/lib lib64:usr/lib; do
+for link in bin:usr/bin sbin:usr/bin lib:usr/lib lib64:usr/lib usr/lib64:lib; do
 	check "${link%%:*} links to ${link#*:}" sh -c "bsdtar -tvf '$img' ./${link%%:*} | grep -q ' -> ${link#*:}\$'"
 done
 for dir in dev proc sys run sysroot; do
@@ -35,7 +35,7 @@ TUNDRA_INITRAMFS_LDSO=$TMP/ldso "$GEN" "$kver" "$TMP/lib64.img" >/dev/null 2>&1
 mkdir -p "$TMP/lib64"
 bsdtar -xf "$TMP/lib64.img" -C "$TMP/lib64"
 check "libraries found through /usr/lib64, as in Tundra, go to usr/lib" \
-	sh -c "[ -f '$TMP/lib64/usr/lib/libc.so.6' ] && [ ! -d '$TMP/lib64/usr/lib64' ]"
+	sh -c "[ -f '$TMP/lib64/usr/lib/libc.so.6' ] && [ -L '$TMP/lib64/usr/lib64' ]"
 check "and bash runs with them" unshare -r chroot "$TMP/lib64" /usr/bin/bash --version
 
 check "no arguments is a usage error" sh -c "'$GEN'; [ \$? -eq 2 ]"
